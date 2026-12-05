@@ -130,12 +130,6 @@ class Ollama < Formula
     system "cmake", "-S", ".", "-B", "build", *args, *std_cmake_args(install_prefix: libexec)
     system "cmake", "--build", "build", "--target", "ollama-local"
     bin.install_symlink libexec/"ollama"
-
-    service do
-      environment_variables OLLAMA_FLASH_ATTENTION: "1",
-                            OLLAMA_HOST:            "0.0.0.0",
-                            OLLAMA_KV_CACHE_TYPE:   "q8_0"
-    end
   end
 
   service do
@@ -146,6 +140,12 @@ class Ollama < Formula
     error_log_path var/"log/ollama.log"
     environment_variables OLLAMA_FLASH_ATTENTION: "1",
                           OLLAMA_KV_CACHE_TYPE:   "q8_0"
+    upstream_env = to_hash.fetch(:environment_variables, {})
+    environment_variables upstream_env.merge(
+      OLLAMA_FLASH_ATTENTION: "1",
+      OLLAMA_HOST:            "0.0.0.0",
+      OLLAMA_KV_CACHE_TYPE:   "q8_0",
+    )
   end
 
   def caveats

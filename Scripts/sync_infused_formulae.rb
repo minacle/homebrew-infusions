@@ -162,22 +162,14 @@ def line_indent_before(info, token)
   info.source[line_start_offset(info, token)...token.start_offset]
 end
 
-def statement_keyword?(tokens, index)
-  token = tokens.fetch(index)
-  previous_index = previous_significant(tokens, index - 1)
-  return true if previous_index.nil?
-
-  previous = tokens.fetch(previous_index)
-  previous.line != token.line || [";", "then", "do"].include?(previous.text)
-end
-
-def keyword_on_same_line_before?(tokens, index, keywords)
+def loop_keyword_on_same_line_before?(tokens, index)
   token = tokens.fetch(index)
   i = previous_significant(tokens, index - 1)
   while i
     previous = tokens.fetch(i)
     return false if previous.line != token.line
-    return true if previous.type == :on_kw && keywords.include?(previous.text)
+    return true if previous.type == :on_kw && %w[while until for].include?(previous.text) &&
+                   previous.state.nobits?(Ripper::EXPR_LABEL)
 
     i = previous_significant(tokens, i - 1)
   end
@@ -189,12 +181,13 @@ def structural_opener?(tokens, index)
   return false if token.type != :on_kw
 
   case token.text
-  when "class", "module", "def", "begin", "case"
+  when "class", "module", "def", "begin", "case", "for"
     true
-  when "if", "unless", "while", "until", "for"
-    statement_keyword?(tokens, index)
+  when "if", "unless", "while", "until"
+    # Ripper sets EXPR_LABEL on postfix modifiers, including on continued lines.
+    token.state.nobits?(Ripper::EXPR_LABEL)
   when "do"
-    !keyword_on_same_line_before?(tokens, index, %w[while until for])
+    !loop_keyword_on_same_line_before?(tokens, index)
   else
     false
   end

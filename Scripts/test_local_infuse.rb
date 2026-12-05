@@ -5,7 +5,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
-install_body = <<~'RUBY'
+install_body = <<~RUBY
   def install
     preset = if OS.mac?
       "metal"
@@ -38,7 +38,7 @@ Dir.mktmpdir do |dir|
   stdout, stderr, status = Open3.capture3(
     { "PATH" => path },
     RbConfig.ruby, File.join(__dir__, "local_infuse.rb"), File.expand_path("../Infusions/ollama.rb", __dir__),
-    "--upstream-formula", upstream_path.to_s, "--output", output_path.to_s,
+    "--upstream-formula", upstream_path.to_s, "--output", output_path.to_s
   )
   abort(stdout + stderr) unless status.success?
 
@@ -48,7 +48,7 @@ Dir.mktmpdir do |dir|
 
   loader = Formulary::FormulaContentsLoader.new("ollama", output_path, generated, tap: Tap.fetch("minacle/infusions"))
   service = loader.get_formula(:stable).service.to_hash
-  abort("Expected the upstream run directive") unless service[:run] == ["/usr/bin/ollama", "serve"]
+  abort("Expected the upstream run directive") if service[:run] != ["/usr/bin/ollama", "serve"]
 
   expected_env = {
     OLLAMA_FLASH_ATTENTION: "1",
@@ -56,6 +56,7 @@ Dir.mktmpdir do |dir|
     OLLAMA_KV_CACHE_TYPE:   "q8_0",
     OLLAMA_MODELS:          "/models",
   }
-  abort("Unexpected service environment: #{service[:environment_variables].inspect}") unless
-    service[:environment_variables] == expected_env
+  if service[:environment_variables] != expected_env
+    abort("Unexpected service environment: #{service[:environment_variables].inspect}")
+  end
 end
